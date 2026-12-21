@@ -1,0 +1,20 @@
+# hasil build dan unduhan
+/vendor/
+/release/
+/build/
+/.venv/
+/rust/target/
+/rust/gen/
+__pycache__/
+*.pyc
+*.lnk
+
+# catatan pribadi
+CLAUDE.md
+
+# versi Python (dibekukan, tidak ikut dipublikasikan)
+/converter.py
+/dnd.py
+/iPodConvert.pyw
+/build_python.ps1
+/installer/python.iss

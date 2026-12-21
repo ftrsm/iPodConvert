@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>iPodConvert</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="sources" id="sources"></div>
+  <button id="add" data-t="+ Tambah folder" data-tip="Tambah folder lagu ke daftar. Folder juga bisa diseret ke jendela ini."></button>
+  <div class="segment" data-tip="Bahasa aplikasi">
+    <button data-lang="id">ID</button><button data-lang="en">EN-US</button>
+  </div>
+  <button id="openSettings" data-t="⚙ Pengaturan" data-tip="Tema, format, artwork, FFmpeg, dan kredit."></button>
+</header>
+
+<div class="tools">
+  <input id="search" type="search" data-tp="Cari artis atau album">
+  <button id="clear" data-t="Bersihkan daftar" data-tip="Kosongkan daftar di aplikasi. File di komputer tidak dihapus."></button>
+</div>
+
+<main>
+  <table>
+    <thead><tr>
+      <th class="w1">
+        <input type="checkbox" id="allBox" data-tip="Centang atau kosongkan semua album yang sedang tampil.">
+        <button id="sortCheck" class="sort" data-tip="Urutkan yang tercentang atau yang belum.">⇅</button>
+      </th>
+      <th data-key="artist" data-label="Artis" data-tip="Klik untuk mengurutkan. Klik lagi untuk membalik."></th>
+      <th data-key="year" class="c w2" data-label="Tahun" data-tip="Klik untuk mengurutkan. Klik lagi untuk membalik."></th>
+      <th data-key="album" data-label="Album" data-tip="Klik untuk mengurutkan. Klik lagi untuk membalik."></th>
+      <th data-key="tracks" class="c w2" data-label="Lagu" data-tip="Jumlah lagu di album."></th>
+      <th data-key="format" class="c w3" data-label="Format" data-tip="Format file asli. 24/96 berarti 24-bit 96 kHz (hi-res)."></th>
+      <th data-key="size" class="r w3" data-label="Ukuran" data-tip="Ukuran file asli, bukan hasil konversi."></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty"><div><span data-t="Seret folder lagu ke sini,"></span><br><span data-t="atau klik + Tambah folder."></span></div></div>
+</main>
+<div id="summary" data-tip="Ukuran hasil hanya perkiraan."></div>
+
+<section class="grid">
+  <span data-t="Simpan ke"></span>
+  <div class="row">
+    <input id="output" type="text" class="grow" data-tip="Folder hasil konversi. Harus terpisah dari folder lagu asli. File asli tidak pernah diubah.">
+    <button id="pickOutput" data-t="Pilih..."></button>
+  </div>
+  <span>iPod</span>
+  <div class="row">
+    <select id="profile">
+      <option value="ipod12">iPod 1st / 2nd gen</option>
+      <option value="ipod34">iPod 3rd / 4th gen, mini</option>
+      <option value="ipod5">iPod 5th / 5.5th gen</option>
+      <option value="classic">iPod Classic 6th / 7th gen</option>
+      <option value="nano">iPod nano 1st–7th gen</option>
+      <option value="shuffle">iPod shuffle 1st–4th gen</option>
+      <option value="touch">iPod touch 1st–7th gen</option>
+      <option value="custom" data-t="Atur sendiri"></option>
+    </select>
+    <span id="formatNote" class="hint" data-tip="Ubah di Pengaturan, tab Konversi."></span>
+  </div>
+</section>
+
+<footer>
+  <progress id="bar" max="1" value="0"></progress>
+  <div class="row"><span id="status" class="grow"></span><button id="go" class="primary" data-tip="Konversi album yang dicentang. Lagu yang sudah ada di folder hasil dilewati.">Convert</button></div>
+</footer>
+
+<dialog id="settings">
+  <nav>
+    <button data-tab="general" data-t="Umum"></button>
+    <button data-tab="convert" data-t="Konversi"></button>
+    <button data-tab="about" data-t="Tentang"></button>
+  </nav>
+
+  <section data-page="general" class="grid">
+    <span data-t="Tema"></span>
+    <div class="row"><select id="theme" data-tip="Warna tampilan aplikasi.">
+      <option value="light" data-t="Terang"></option>
+      <option value="dark" data-t="Gelap"></option>
+      <option value="u2" data-t="Hitam Merah"></option>
+      <option value="lcd" data-t="LCD Klasik"></option>
+    </select></div>
+    <span></span>
+    <label data-tip="Folder hasil dibuka di File Explorer setelah konversi selesai."><input type="checkbox" class="toggle" id="openAfter"> <span data-t="Buka folder hasil setelah selesai"></span></label>
+    <span></span>
+    <label data-tip="Bunyi pendek saat konversi selesai."><input type="checkbox" class="toggle" id="sound"> <span data-t="Bunyi tanda selesai"></span></label>
+    <span class="top">FFmpeg</span>
+    <div>
+      <div id="ffVersion" data-tip="FFmpeg adalah mesin konversinya. LAME (encoder MP3) ada di dalamnya.">...</div>
+      <div class="row">
+        <button id="ffCheck" data-t="Cek pembaruan" data-tip="Hanya membaca nomor versi terbaru. Tidak mengunduh apa pun."></button>
+        <button id="ffInstall" hidden data-t="Unduh dan pasang" data-tip="Unduh sekitar 35 MB, diperiksa dan diuji dulu sebelum dipakai."></button>
+        <button id="ffRevert" hidden data-t="Kembali ke bawaan" data-tip="Pakai lagi FFmpeg yang ikut saat aplikasi dipasang."></button>
+      </div>
+      <div id="ffStatus" class="hint"></div>
+    </div>
+    <span data-t="Cache"></span>
+    <div class="row"><button id="clearCache" data-t="Hapus cache daftar lagu" data-tip="Tag semua lagu dibaca ulang. Berguna kalau tag diubah tetapi daftar tidak ikut berubah."></button></div>
+  </section>
+
+  <section data-page="convert" class="grid">
+    <span data-t="Format"></span>
+    <div class="row">
+      <label data-tip="Lossless: sama dengan aslinya, file paling besar."><input type="radio" name="fmt" value="ALAC"> ALAC</label>
+      <label data-tip="File kecil dan suaranya bagus. Cocok untuk hampir semua iPod."><input type="radio" name="fmt" value="AAC"> AAC</label>
+      <label data-tip="Paling kompatibel. Pakai kalau iPod tidak membaca AAC."><input type="radio" name="fmt" value="MP3"> MP3</label>
+      <select id="quality" data-tip="Makin besar angkanya, makin bagus suaranya dan makin besar filenya."></select><span id="unit">kbps</span>
+    </div>
+    <span></span>
+    <div id="formatWarning" class="warning"></div>
+    <span data-t="Artwork"></span>
+    <div class="row"><select id="art" data-tip="Ukuran sisi gambar album. 400 sudah cukup untuk semua layar iPod."><option>200</option><option>320</option><option>400</option><option>500</option><option>600</option></select> <span data-t="px  (disarankan 400)"></span></div>
+    <span data-t="Susunan"></span>
+    <div class="row"><select id="layout" data-tip="Susunan folder di hasil. Nama file tetap sama dengan aslinya."><option value="Artis / Tahun - Album (dari tag)" data-t="Artis / Tahun - Album (dari tag)"></option><option value="Sama dengan folder sumber" data-t="Sama dengan folder sumber"></option></select></div>
+    <span data-t="Sekaligus"></span>
+    <div class="row"><select id="threads" data-tip="Jumlah lagu yang dikonversi bersamaan. Kurangi kalau komputer terasa berat."><option value="0" data-t="Otomatis"></option><option>1</option><option>2</option><option>4</option><option>8</option></select></div>
+    <span></span>
+    <label data-tip="Di file hasil: artis tamu pindah ke judul sebagai (feat. ...), dan album bernama umum seperti Greatest Hits diberi nama artis. File asli tidak diubah."><input type="checkbox" class="toggle" id="tidy"> <span data-t="Rapikan untuk iPod"></span></label>
+    <span></span>
+    <label data-tip="Timpa file yang sudah ada di folder hasil. Perlu dinyalakan setelah ganti format atau kualitas."><input type="checkbox" class="toggle" id="overwrite"> <span data-t="Konversi ulang yang sudah ada"></span></label>
+    <span></span>
+    <div class="row"><button id="reset" data-t="Kembalikan ke bawaan" data-tip="Setelan konversi kembali seperti awal. Folder tidak diubah."></button></div>
+  </section>
+
+  <section data-page="about">
+    <h2>iPodConvert</h2>
+    <p><span id="version"></span> · <a data-link="web">ftrsm.github.io</a></p>
+    <p data-t="Dibuat berkat karya orang lain:"></p>
+    <table class="credits">
+      <tr><td><a data-link="zenpod">ZenPod</a> · ishiichan-dayo</td><td data-t="Inspirasi alur kerja dan setelan AAC untuk iPod"></td><td>GPL-3.0</td></tr>
+      <tr><td><a data-link="ffmpeg">FFmpeg</a> · <a data-link="gyan">gyan.dev</a></td><td data-t="Mesin konversi"></td><td>GPL-3.0</td></tr>
+      <tr><td>LAME</td><td data-t="Encoder MP3"></td><td>LGPL</td></tr>
+      <tr><td>Rust, Tauri</td><td data-t="Kerangka aplikasi"></td><td>MIT / Apache-2.0</td></tr>
+      <tr><td>serde, regex, rfd, ureq, sha2</td><td data-t="Pustaka pendukung"></td><td>MIT / Apache-2.0</td></tr>
+      <tr><td>sevenz-rust</td><td data-t="Membuka paket pembaruan"></td><td>Apache-2.0</td></tr>
+      <tr><td>Inno Setup</td><td data-t="Pembuat installer"></td><td>Inno Setup License</td></tr>
+    </table>
+    <p><button id="licenses" data-t="Buka folder lisensi" data-tip="Teks lisensi lengkap semua yang ikut di aplikasi."></button></p>
+  </section>
+
+  <form method="dialog"><button class="primary" data-t="Tutup"></button></form>
+</dialog>
+
+<dialog id="details" class="panel">
+  <h3 id="detailsTitle"></h3>
+  <div id="detailsChips" class="chips"></div>
+  <div id="detailsBody"></div>
+  <form method="dialog" class="row end"><button type="button" id="copyDetails" data-t="Salin sebagai teks"></button><button class="primary" data-t="Tutup"></button></form>
+</dialog>
+
+<dialog id="info" class="panel">
+  <div class="row"><img id="infoThumb" alt=""><div class="grow"><h3 id="infoTitle"></h3><div id="infoSub" class="hint"></div></div></div>
+  <nav class="tabs" id="infoTabs">
+    <button data-itab="info" data-t="Info"></button>
+    <button data-itab="artwork" data-t="Artwork"></button>
+    <button data-itab="lyrics" data-t="Lirik"></button>
+  </nav>
+  <section data-ipage="info">
+    <div id="nameRows" class="names"></div>
+    <h4 data-t="Rincian"></h4>
+    <div id="detailRows" class="fields"></div>
+  </section>
+  <section data-ipage="artwork" class="artPage">
+    <img id="artPreview" alt="">
+    <div id="artSize" class="hint"></div>
+    <div class="row">
+      <button id="artChoose" data-t="Pilih gambar..."></button>
+      <button id="artShrink" data-t="Kecilkan ke"></button>
+      <select id="artShrinkSize"><option>200</option><option>320</option><option>400</option><option>500</option><option>600</option></select>
+      <button id="artRemove" data-t="Hapus gambar"></button>
+    </div>
+  </section>
+  <section data-ipage="lyrics"><textarea id="lyrics" data-field="LYRICS" data-tp="Belum ada lirik"></textarea></section>
+  <div id="infoError" class="warning"></div>
+  <div class="hint" data-t="Disimpan ke file asli di komputer. Lagu yang sudah ada di iPod tidak berubah."></div>
+  <div class="row end"><button id="infoCancel" data-t="Batal"></button><button id="infoSave" class="primary" data-t="Simpan"></button></div>
+</dialog>
+
+<dialog id="rename" class="panel">
+  <h3 id="renameTitle"></h3>
+  <input id="renameName" type="text">
+  <div class="hint" data-t="Mengubah nama di komputer."></div>
+  <div id="renameError" class="warning"></div>
+  <div class="row end"><button id="renameCancel" data-t="Batal"></button><button id="renameSave" class="primary" data-t="Simpan"></button></div>
+</dialog>
+
+<div id="menu" hidden></div>
+<dialog id="dialog"><pre id="message"></pre><form method="dialog"><button class="primary">OK</button></form></dialog>
+<div id="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

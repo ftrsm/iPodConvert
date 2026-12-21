@@ -1,0 +1,48 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get FFmpeg and verify its checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.7z"
+          Invoke-WebRequest $url -OutFile ffmpeg.7z
+          $want = (Invoke-RestMethod "$url.sha256").Trim().Split()[0]
+          if ((Get-FileHash ffmpeg.7z -Algorithm SHA256).Hash -ne $want) { throw "FFmpeg checksum mismatch" }
+          7z x ffmpeg.7z -offmpeg | Out-Null
+          New-Item -ItemType Directory -Force vendor\ffmpeg | Out-Null
+          Get-ChildItem ffmpeg -Recurse -File |
+            Where-Object { $_.Name -in "ffmpeg.exe", "ffprobe.exe", "LICENSE", "README.txt" } |
+            Copy-Item -Destination vendor\ffmpeg
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build
+        shell: pwsh
+        run: ./build_rust.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: release/*.exe
+
+      - name: Create a draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item release/*.exe) --draft --title "iPodConvert $env:GITHUB_REF_NAME"
