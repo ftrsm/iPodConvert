@@ -1,5 +1,7 @@
 # iPodConvert
 
+**English** | [Bahasa Indonesia](README.id.md)
+
 Convert FLAC music libraries to iPod-ready ALAC, AAC or MP3 on Windows.
 
 > Beta. Not affiliated with, endorsed by or sponsored by Apple. iPod is a trademark of Apple Inc.
