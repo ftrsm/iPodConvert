@@ -1,20 +1,22 @@
 [Setup]
 AppId={{C41D2A77-8E0B-4B8D-A7F4-52D1E9A6C3B8}
-AppName=iPodConvert RS
+AppName=iPodConvert
 AppVersion=0.9.0
-AppVerName=iPodConvert RS 0.9.0 beta
+AppVerName=iPodConvert 0.9.0 beta
 AppPublisher=ftrsm.github.io
 VersionInfoVersion=0.9.0
 VersionInfoProductName=iPodConvert
 VersionInfoProductVersion=0.9.0
-DefaultDirName={autopf}\iPodConvert RS
-DefaultGroupName=iPodConvert RS
+DefaultDirName={autopf}\iPodConvert
+DefaultGroupName=iPodConvert
+UsePreviousAppDir=no
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\release
-OutputBaseFilename=iPodConvert-RS-Setup
+OutputBaseFilename=iPodConvert-Setup-0.9.0
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\ipodconvert.exe
 Compression=lzma2
@@ -31,6 +33,10 @@ Source: "..\vendor\ffmpeg\*"; DestDir: "{app}\ffmpeg"; Flags: ignoreversion
 Source: "..\build\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [InstallDelete]
+; ikon dengan nama lama "RS" dibuang saat memperbarui
+Type: files; Name: "{autodesktop}\iPodConvert RS.lnk"
+Type: filesandordirs; Name: "{autoprograms}\iPodConvert RS"
+Type: filesandordirs; Name: "{autopf}\iPodConvert RS"
 ; FFmpeg hasil pembaruan lama dibuang supaya bawaan installer yang dipakai
 Type: filesandordirs; Name: "{localappdata}\iPodConvert\ffmpeg"
 
@@ -38,8 +44,8 @@ Type: filesandordirs; Name: "{localappdata}\iPodConvert\ffmpeg"
 Type: filesandordirs; Name: "{localappdata}\iPodConvert"
 
 [Icons]
-Name: "{group}\iPodConvert RS"; Filename: "{app}\ipodconvert.exe"
-Name: "{autodesktop}\iPodConvert RS"; Filename: "{app}\ipodconvert.exe"; Tasks: desktopicon
+Name: "{group}\iPodConvert"; Filename: "{app}\ipodconvert.exe"
+Name: "{autodesktop}\iPodConvert"; Filename: "{app}\ipodconvert.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\ipodconvert.exe"; Description: "Open / Buka iPodConvert RS"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ipodconvert.exe"; Description: "Open / Buka iPodConvert"; Flags: nowait postinstall skipifsilent

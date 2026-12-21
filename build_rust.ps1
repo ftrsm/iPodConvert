@@ -1,4 +1,4 @@
-# Membuat release\iPodConvert-RS-Setup.exe
+# Membuat release\iPodConvert-Setup-0.9.0.exe
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 cargo build --release --manifest-path "$root\rust\Cargo.toml"
