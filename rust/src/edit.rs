@@ -446,8 +446,12 @@ fn check_name(name: &str) -> Result<&str, String> {
 }
 
 fn move_to(from: &Path, to: &Path) -> Result<(), String> {
-    // beda huruf besar-kecil saja dianggap file yang sama oleh Windows
-    let same = from.to_string_lossy().to_lowercase() == to.to_string_lossy().to_lowercase();
+    // beda huruf besar-kecil saja = file yang sama di Windows dan macOS, tidak di Linux
+    let same = if cfg!(target_os = "linux") {
+        from == to
+    } else {
+        from.to_string_lossy().to_lowercase() == to.to_string_lossy().to_lowercase()
+    };
     if !same && to.exists() {
         return Err("Nama itu sudah dipakai.".into());
     }
@@ -485,5 +489,16 @@ pub fn reveal(path: &str) {
     {
         use std::os::windows::process::CommandExt;
         let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{path}\"")).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // pengelola file Linux tidak punya cara baku memilih file: buka foldernya
+        if let Some(dir) = Path::new(path).parent() {
+            let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
+        }
     }
 }

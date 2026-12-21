@@ -199,5 +199,8 @@
   "Diubah": "Modified",
   "Gambar di dalam file": "Embedded artwork",
   "Tag": "Tags",
-  "Convert {n} song(s)": "Convert {n} song(s)"
+  "Convert {n} song(s)": "Convert {n} song(s)",
+  "Tampilkan di pengelola file": "Show in file manager",
+  "Folder hasil dibuka setelah konversi selesai.": "Opens the output folder after converting.",
+  "FFmpeg dipasang dan diperbarui lewat sistem Anda.": "FFmpeg is installed and updated through your system."
 }

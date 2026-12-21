@@ -113,5 +113,8 @@
   "Hapus gambar": "Hapus",
   "Gambar di file: {w}×{h}, {kb} KB": "Artwork tertanam: {w}×{h}, {kb} KB",
   "Tidak ada gambar di dalam file": "Tidak ada artwork tertanam",
-  "Gambar di dalam file": "Artwork tertanam"
+  "Gambar di dalam file": "Artwork tertanam",
+  "Tampilkan di pengelola file": "Buka di pengelola file",
+  "Folder hasil dibuka setelah konversi selesai.": "Membuka folder hasil setelah konversi selesai.",
+  "FFmpeg dipasang dan diperbarui lewat sistem Anda.": "FFmpeg dipasang dan diperbarui melalui sistem Anda."
 }

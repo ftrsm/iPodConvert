@@ -22,22 +22,37 @@ pub const AAC_ARGS: [&str; 10] = ["-c:a", "aac", "-profile:a", "aac_low", "-aac_
 
 /// Folder milik pengguna: FFmpeg hasil pembaruan disimpan di sini.
 pub fn data_dir() -> PathBuf {
-    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("iPodConvert")
+    let var = |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_default());
+    let base = if cfg!(windows) {
+        var("LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        var("HOME").join("Library/Application Support")
+    } else {
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| var("HOME").join(".local/share"))
+    };
+    base.join("iPodConvert")
 }
 
-/// Urutan: hasil pembaruan, bawaan installer, lalu PATH.
+/// Urutan: hasil pembaruan, bawaan installer, lalu FFmpeg milik sistem.
 pub fn tool(name: &str) -> PathBuf {
+    let file = |n: &str| format!("{n}{}", std::env::consts::EXE_SUFFIX);
     let updated = data_dir().join("ffmpeg");
-    if updated.join("ffmpeg.exe").is_file() && updated.join("ffprobe.exe").is_file() {
-        return updated.join(format!("{name}.exe"));
+    if updated.join(file("ffmpeg")).is_file() && updated.join(file("ffprobe")).is_file() {
+        return updated.join(file(name));
     }
-    let bundled = std::env::current_exe()
-        .ok()
-        .and_then(|e| e.parent().map(|d| d.join("ffmpeg").join(format!("{name}.exe"))));
-    match bundled {
-        Some(p) if p.is_file() => p,
-        _ => PathBuf::from(name),
+    let bundled = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("ffmpeg").join(file(name))));
+    if let Some(path) = bundled.filter(|p| p.is_file()) {
+        return path;
     }
+    // aplikasi macOS yang dibuka dari Finder tidak mendapat PATH Homebrew
+    #[cfg(not(windows))]
+    for dir in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"] {
+        let path = Path::new(dir).join(name);
+        if path.is_file() {
+            return path;
+        }
+    }
+    PathBuf::from(name)
 }
 
 fn run<I, S>(name: &str, args: I) -> Res<String>

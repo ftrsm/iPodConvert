@@ -72,6 +72,10 @@ Links in the *About* tab open in your web browser.
   including LAME (LGPL)
 - [Tauri](https://tauri.app) and the Rust libraries listed in the installed `licenses` folder
 - [Inno Setup](https://jrsoftware.org/isinfo.php)
+- Microsoft Edge WebView2 loader (BSD-style license)
+
+Full license texts are installed in the `licenses` folder. The source code of the bundled FFmpeg is attached to
+each release.
 
 ## License
 

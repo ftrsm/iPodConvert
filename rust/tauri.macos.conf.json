@@ -1,0 +1,17 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "category": "Music",
+    "shortDescription": "Convert FLAC to iPod-ready ALAC, AAC or MP3",
+    "resources": {
+      "../build/licenses/": "licenses/"
+    },
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  }
+}

@@ -28,6 +28,7 @@ let sources = [], albums = [], checked = new Set(), expanded = new Set(), loaded
 let sortBy = "artist", reverse = false, busy = false, began = 0, phaseBegan = 0, phase = "", done = 0, total = 0, stopping = false;
 
 let english = {}, indonesian = {};
+let os = "windows", SEP = "\\"; // diisi saat mulai: "windows", "linux", atau "macos"
 // Kunci teks adalah pengenal; kamusnya assets/en.json dan assets/id.json.
 const t = (text, values = {}) => ((lang === "en" ? english : indonesian)[text] ?? text)
   .replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
@@ -302,7 +303,7 @@ async function load() {
 // Folder di dalam folder yang sudah ada tidak dimasukkan dua kali.
 async function addFolders(paths) {
   if (busy) return say(t("Tunggu proses selesai, lalu seret lagi."));
-  const norm = (p) => p.toLowerCase().replace(/\\+$/, "") + "\\";
+  const norm = (p) => p.toLowerCase().replace(/[\\/]+$/, "") + SEP;
   let added = false;
   for (const path of await invoke("only_dirs", { paths })) {
     if (sources.some((s) => norm(path).startsWith(norm(s)))) continue;
@@ -412,8 +413,8 @@ async function ffmpegInstall() {
 
 // ---- menu klik kanan: Get Info, Rename, Details, File Explorer ----
 
-const baseName = (p) => p.split("\\").pop();
-const parentOf = (p) => p.slice(0, p.lastIndexOf("\\"));
+const baseName = (p) => p.split(SEP).pop();
+const parentOf = (p) => p.slice(0, p.lastIndexOf(SEP));
 
 // Folder album: induk bersama semua lagunya ("CD 1", "CD 2" naik satu tingkat).
 function albumFolder(a) {
@@ -447,7 +448,7 @@ function openMenu(event, target) {
     item("Get Info...", editable, () => openInfo(target)),
     item("Rename...", !busy && !!(target.song || target.folder), () => openRename(target)),
     item("Details...", true, () => openDetails(target)),
-    item("Tampilkan di File Explorer", true, () => invoke("reveal", { path: target.song ?? target.folder ?? target.files[0] })));
+    item(os === "windows" ? "Tampilkan di File Explorer" : "Tampilkan di pengelola file", true, () => invoke("reveal", { path: target.song ?? target.folder ?? target.files[0] })));
   menu.hidden = false;
   menu.style.left = `${Math.min(event.clientX, innerWidth - menu.offsetWidth - 6)}px`;
   menu.style.top = `${Math.min(event.clientY, innerHeight - menu.offsetHeight - 6)}px`;
@@ -680,7 +681,7 @@ async function saveRename() {
     return;
   }
   $("rename").close();
-  const moved = (f) => (f === from ? to : f.startsWith(from + "\\") ? to + f.slice(from.length) : f);
+  const moved = (f) => (f === from ? to : f.startsWith(from + SEP) ? to + f.slice(from.length) : f);
   sources = sources.map(moved);
   checked = new Set([...checked].map(moved));
   expanded = new Set([...expanded].map(moved));
@@ -774,6 +775,8 @@ async function init() {
   });
 
   english = await invoke("english");
+  os = await invoke("platform");
+  SEP = os === "windows" ? "\\" : "/";
   indonesian = await invoke("indonesian");
   const saved = await invoke("load_settings");
   const current = saved.schema >= 2; // setelan versi lama: Rapikan dinyalakan
@@ -853,6 +856,12 @@ async function init() {
   $("settings").onclose = save;
   document.querySelectorAll("[data-link]").forEach((a) => { a.onclick = () => invoke("open_link", { id: a.dataset.link }); });
   $("licenses").onclick = () => invoke("open_licenses");
+  // Linux/macOS: FFmpeg milik sistem, jadi tidak ada pembaruan dari dalam aplikasi
+  if (os !== "windows") {
+    $("ffCheck").hidden = true;
+    $("ffNote").hidden = false;
+    $("openAfter").parentElement.dataset.tip = "Folder hasil dibuka setelah konversi selesai.";
+  }
   $("ffCheck").onclick = ffmpegCheck;
   $("ffInstall").onclick = ffmpegInstall;
   $("ffRevert").onclick = async () => {
