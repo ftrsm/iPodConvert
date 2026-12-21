@@ -4,6 +4,12 @@ Convert FLAC music libraries to iPod-ready ALAC, AAC or MP3 on Windows.
 
 > Beta. Not affiliated with, endorsed by or sponsored by Apple. iPod is a trademark of Apple Inc.
 
+![Picking albums and single songs](docs/library.png)
+
+| File details | Get Info |
+|---|---|
+| ![File details](docs/details.png) | ![Get Info](docs/get-info.png) |
+
 ## Features
 
 - ALAC (16-bit, up to 48 kHz), AAC-LC or MP3, with presets for every iPod generation
