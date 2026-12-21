@@ -28,6 +28,15 @@ jobs:
             Where-Object { $_.Name -in "ffmpeg.exe", "ffprobe.exe", "LICENSE", "README.txt" } |
             Copy-Item -Destination vendor\ffmpeg
 
+      - name: Get the source code of this FFmpeg version (GPL)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $commit = [regex]::Match((Get-Content vendor\ffmpeg\README.txt -Raw), "Source Code:\s*\S+/commit/(\w+)").Groups[1].Value
+          if (-not $commit) { throw "FFmpeg commit not found" }
+          New-Item -ItemType Directory -Force release | Out-Null
+          Invoke-WebRequest "https://github.com/FFmpeg/FFmpeg/archive/$commit.tar.gz" -OutFile "release\ffmpeg-$commit-source.tar.gz"
+
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 
@@ -38,11 +47,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: installer
-          path: release/*.exe
+          path: release/*
 
       - name: Create a draft release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-Item release/*.exe) --draft --title "iPodConvert $env:GITHUB_REF_NAME"
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item release/*.exe, release/*.tar.gz) --draft --title "iPodConvert $env:GITHUB_REF_NAME"

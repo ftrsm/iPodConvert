@@ -68,6 +68,10 @@ menghubungi [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) (beserta server undu
   LAME (LGPL)
 - [Tauri](https://tauri.app) dan pustaka Rust yang tercantum di folder `licenses` hasil pemasangan
 - [Inno Setup](https://jrsoftware.org/isinfo.php)
+- Loader Microsoft Edge WebView2 (lisensi gaya BSD)
+
+Teks lisensi lengkap ikut terpasang di folder `licenses`. Kode sumber FFmpeg yang disertakan dilampirkan pada
+setiap rilis.
 
 ## Lisensi
 
