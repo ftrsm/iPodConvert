@@ -2,7 +2,7 @@
 
 [English](README.md) | **Bahasa Indonesia**
 
-Mengubah koleksi musik FLAC menjadi ALAC, AAC, atau MP3 yang siap diputar di iPod, untuk Windows.
+Mengubah koleksi musik FLAC menjadi ALAC, AAC, atau MP3 yang siap diputar di iPod, untuk Windows, macOS, dan Linux.
 
 > Versi beta. Tidak berafiliasi dengan, tidak didukung, dan tidak disponsori oleh Apple. iPod adalah merek dagang Apple Inc.
 
@@ -11,6 +11,14 @@ Mengubah koleksi musik FLAC menjadi ALAC, AAC, atau MP3 yang siap diputar di iPo
 | Detail file | Info Lagu |
 |---|---|
 | ![Detail file](docs/details.png) | ![Info Lagu](docs/get-info.png) |
+
+| Tema warna iPod: Pink | Tema warna iPod: Space Gray |
+|---|---|
+| ![Pink](docs/theme-pink.png) | ![Space Gray](docs/theme-space.png) |
+
+**Tampilan awal**
+
+![Tampilan awal](docs/welcome.png)
 
 ## Fitur
 
@@ -21,8 +29,12 @@ Mengubah koleksi musik FLAC menjadi ALAC, AAC, atau MP3 yang siap diputar di iPo
   diberi nama artis
 - Konversi satu album penuh atau lagu tertentu saja
 - Melihat detail file; mengubah tag, sampul, dan lirik file FLAC; mengganti nama file dan folder album
-- Bahasa Inggris dan Indonesia, empat tema
-- Pembaruan FFmpeg dari dalam aplikasi (opsional)
+- Meteran kapasitas: melihat apakah pilihan Anda muat di iPod (opsional)
+- Kolom Status untuk lagu yang sudah dikonversi, dan tombol *Pilih yang baru*
+- Spek file hasil tampil di layar utama, sampul album kecil
+- Bahasa Inggris dan Indonesia, tema klasik dan tema warna iPod
+- Cek versi baru (bisa dimatikan)
+- Pembaruan FFmpeg dari dalam aplikasi (Windows, opsional)
 
 iPodConvert hanya mengonversi file di komputer Anda. Salin hasilnya ke iPod dengan iTunes, Apple Devices, atau
 [ZenPod](https://github.com/ishiichan-dayo/ZenPod).
@@ -32,15 +44,30 @@ menyimpannya.
 
 ## Pemasangan
 
-Unduh installer dari [Releases](../../releases), lalu jalankan. FFmpeg sudah disertakan.
-Untuk menghapus aplikasi, buka Pengaturan Windows, menu *Aplikasi*.
+Unduh file sesuai sistem Anda dari [Releases](../../releases).
 
-Installer belum ditandatangani, sehingga Windows SmartScreen dapat menampilkan peringatan. Klik *More info*, lalu
-*Run anyway*.
+| Sistem | File | FFmpeg |
+|---|---|---|
+| Windows 10 atau 11 (64-bit) | `iPodConvert-Setup-*.exe` | disertakan |
+| macOS, Apple Silicon | `*_aarch64.dmg` | disertakan |
+| macOS, Intel | `*_x64.dmg` | disertakan |
+| Ubuntu 22.04+, turunan Debian | `*_amd64.deb` | dipasang otomatis |
+
+- **Windows** memerlukan Microsoft Edge [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), yang
+  sudah ada di Windows 11 dan Windows 10 yang rutin diperbarui. Installer belum ditandatangani, jadi SmartScreen
+  dapat memperingatkan: klik *More info*, lalu *Run anyway*. Hapus aplikasi lewat Pengaturan Windows, *Aplikasi*.
+- **macOS** belum ditandatangani Apple. Setelah diblokir saat pertama dibuka, buka *System Settings > Privacy &
+  Security*, lalu pilih *Open Anyway*.
+- **macOS dan Linux** masih percobaan: lolos uji konversi otomatis, tetapi belum dicoba di komputer asli. Disarankan
+  macOS 11 atau lebih baru.
+
+Kolom *Status* dan meteran hanya mencatat lagu yang dikonversi sejak versi 0.10.0. Untuk hasil lama, konversi sekali
+lagi: file yang sudah ada akan dilewati.
 
 ## Membangun dari kode sumber
 
-Kebutuhan: Windows 10 atau 11, [Rust](https://rustup.rs) dengan toolchain MSVC, Python 3, dan
+Paket macOS dan Linux dibuat oleh [alur rilis](.github/workflows/release.yml).
+Untuk Windows, kebutuhan: Windows 10 atau 11, [Rust](https://rustup.rs) dengan toolchain MSVC, Python 3, dan
 [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 1. Unduh `ffmpeg-release-essentials.7z` dari [gyan.dev](https://www.gyan.dev/ffmpeg/builds/).
@@ -56,16 +83,21 @@ Lihat [Code signing policy](README.md#code-signing-policy) (bahasa Inggris).
 Aplikasi ini tidak mengirim informasi apa pun ke sistem lain di jaringan, kecuali diminta secara khusus oleh pengguna
 atau orang yang memasang atau mengoperasikannya.
 
-Satu-satunya akses jaringan adalah saat Anda memeriksa atau memasang pembaruan FFmpeg dari Pengaturan, yang
-menghubungi [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) (beserta server unduhan tujuannya). Tautan di tab
-*Tentang* dibuka di peramban web Anda.
+Aplikasi hanya memakai jaringan dalam hal berikut:
+
+- **Cek versi baru**: saat aplikasi dibuka (bisa dimatikan di *Pengaturan > Tentang*) dan saat tombolnya diklik,
+  aplikasi menanyakan rilis terbaru repositori ini ke GitHub. Pembaruan diunduh hanya setelah Anda setuju.
+- **Pembaruan FFmpeg** (Windows): menghubungi [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) beserta server unduhan
+  tujuannya.
+
+Tautan di tab *Tentang* dibuka di peramban web Anda.
 
 ## Kredit
 
 - [ZenPod](https://github.com/ishiichan-dayo/ZenPod) karya ishiichan-dayo (GPL-3.0): inspirasi alur kerja, setelan
   AAC yang aman untuk iPod, dan tata letak jendela info. Kodenya tidak disalin.
 - [FFmpeg](https://ffmpeg.org) (GPL-3.0), build dari [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), termasuk
-  LAME (LGPL)
+  LAME (LGPL), untuk Windows; build statis macOS dari [Martin Riedl](https://ffmpeg.martin-riedl.de)
 - [Tauri](https://tauri.app) dan pustaka Rust yang tercantum di folder `licenses` hasil pemasangan
 - [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Loader Microsoft Edge WebView2 (lisensi gaya BSD)

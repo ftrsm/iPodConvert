@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](README.id.md)
 
-Convert FLAC music libraries to iPod-ready ALAC, AAC or MP3 on Windows.
+Convert FLAC music libraries to iPod-ready ALAC, AAC or MP3 on Windows, macOS and Linux.
 
 > Beta. Not affiliated with, endorsed by or sponsored by Apple. iPod is a trademark of Apple Inc.
 
@@ -12,6 +12,14 @@ Convert FLAC music libraries to iPod-ready ALAC, AAC or MP3 on Windows.
 |---|---|
 | ![File details](docs/details.png) | ![Get Info](docs/get-info.png) |
 
+| iPod color themes: Pink | iPod color themes: Space Gray |
+|---|---|
+| ![Pink](docs/theme-pink.png) | ![Space Gray](docs/theme-space.png) |
+
+**First start**
+
+![First start](docs/welcome.png)
+
 ## Features
 
 - ALAC (16-bit, up to 48 kHz), AAC-LC or MP3, with presets for every iPod generation
@@ -20,8 +28,12 @@ Convert FLAC music libraries to iPod-ready ALAC, AAC or MP3 on Windows.
 - "Tidy up for iPod": featured artists move to the title, generic albums such as *Greatest Hits* get the artist name
 - Convert whole albums or selected songs
 - View file details; edit tags, artwork and lyrics of FLAC files; rename files and album folders
-- English and Indonesian, four themes
-- Optional FFmpeg update from inside the app
+- Capacity meter: see whether your selection fits on your iPod (optional)
+- Status column showing what is already converted, plus a *Select new* button
+- Output specs shown on the main screen, small album covers
+- English and Indonesian, classic themes and iPod color themes
+- Check for new versions (can be turned off)
+- Optional FFmpeg update from inside the app (Windows)
 
 iPodConvert converts files on your computer. Copy the results to your iPod with iTunes, Apple Devices or
 [ZenPod](https://github.com/ishiichan-dayo/ZenPod).
@@ -30,12 +42,29 @@ Converting never changes your source files. **Get Info** and **Rename** do, and 
 
 ## Install
 
-Download the installer from [Releases](../../releases) and run it. FFmpeg is included.
-Uninstall it from Windows Settings, *Apps*.
+Download the file for your system from [Releases](../../releases).
+
+| System | File | FFmpeg |
+|---|---|---|
+| Windows 10 or 11 (64-bit) | `iPodConvert-Setup-*.exe` | included |
+| macOS, Apple Silicon | `*_aarch64.dmg` | included |
+| macOS, Intel | `*_x64.dmg` | included |
+| Ubuntu 22.04+, Debian-based | `*_amd64.deb` | installed automatically |
+
+- **Windows** needs Microsoft Edge [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), already
+  present on Windows 11 and up-to-date Windows 10. Uninstall from Windows Settings, *Apps*.
+- **macOS** builds are not signed by Apple. After the first blocked launch, open *System Settings > Privacy &
+  Security* and choose *Open Anyway*.
+- **macOS and Linux** builds are experimental: they pass an automated conversion test but have not been tried on
+  real machines yet. macOS 11 or later is recommended.
+
+The *Status* column and capacity meter track songs converted with version 0.10.0 or later. To mark older output,
+convert it once more: existing files are skipped.
 
 ## Build from source
 
-Requirements: Windows 10 or 11, [Rust](https://rustup.rs) with the MSVC toolchain, Python 3 and
+macOS and Linux packages are built by [the release workflow](.github/workflows/release.yml).
+For Windows, requirements: Windows 10 or 11, [Rust](https://rustup.rs) with the MSVC toolchain, Python 3 and
 [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 1. Download `ffmpeg-release-essentials.7z` from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/).
@@ -55,8 +84,13 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 This program will not transfer any information to other networked systems unless specifically requested by
 the user or the person installing or operating it.
 
-The only network access is **Settings > Check for update / Download and install**, which contacts
-[gyan.dev](https://www.gyan.dev/ffmpeg/builds/) (and the download host it redirects to) to get FFmpeg.
+The app uses the network in these cases only:
+
+- **Check for new version**: on start-up (turn it off in *Settings > About*) and when you click the button, it asks
+  GitHub for the latest release of this repository. An update is downloaded only after you accept it.
+- **FFmpeg update** (Windows): *Settings > Check for update* contacts [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)
+  and the download host it redirects to.
+
 Links in the *About* tab open in your web browser.
 
 ## Credits
@@ -64,7 +98,7 @@ Links in the *About* tab open in your web browser.
 - [ZenPod](https://github.com/ishiichan-dayo/ZenPod) by ishiichan-dayo (GPL-3.0): workflow inspiration,
   iPod-safe AAC settings and the layout of the info dialogs. No code is copied from it.
 - [FFmpeg](https://ffmpeg.org) (GPL-3.0), build by [gyan.dev](https://www.gyan.dev/ffmpeg/builds/),
-  including LAME (LGPL)
+  including LAME (LGPL), for Windows; static macOS build by [Martin Riedl](https://ffmpeg.martin-riedl.de)
 - [Tauri](https://tauri.app) and the Rust libraries listed in the installed `licenses` folder
 - [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Microsoft Edge WebView2 loader (BSD-style license)
