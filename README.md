@@ -50,11 +50,6 @@ SignPath Foundation is planned. Signed releases will use:
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
 [SignPath Foundation](https://signpath.org).
 
-Team roles:
-
-- Committers and reviewers: [@ftrsm](https://github.com/ftrsm)
-- Approvers: [@ftrsm](https://github.com/ftrsm)
-
 ## Privacy
 
 This program will not transfer any information to other networked systems unless specifically requested by
