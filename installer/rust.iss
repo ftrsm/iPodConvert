@@ -1,12 +1,12 @@
 [Setup]
 AppId={{C41D2A77-8E0B-4B8D-A7F4-52D1E9A6C3B8}
 AppName=iPodConvert
-AppVersion=0.9.1
-AppVerName=iPodConvert 0.9.1 beta
+AppVersion=0.10.0
+AppVerName=iPodConvert 0.10.0 beta
 AppPublisher=ftrsm.github.io
-VersionInfoVersion=0.9.1
+VersionInfoVersion=0.10.0
 VersionInfoProductName=iPodConvert
-VersionInfoProductVersion=0.9.1
+VersionInfoProductVersion=0.10.0
 DefaultDirName={autopf}\iPodConvert
 DefaultGroupName=iPodConvert
 UsePreviousAppDir=no
@@ -16,7 +16,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\release
-OutputBaseFilename=iPodConvert-Setup-0.9.1
+OutputBaseFilename=iPodConvert-Setup-0.10.0
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\ipodconvert.exe
 Compression=lzma2

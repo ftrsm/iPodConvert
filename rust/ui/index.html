@@ -17,6 +17,7 @@
 
 <div class="tools">
   <input id="search" type="search" data-tp="Cari artis atau album">
+  <button id="selectNew" data-t="Pilih yang baru" data-tip="Centang semua lagu yang belum ada di folder hasil."></button>
   <button id="clear" data-t="Bersihkan daftar" data-tip="Kosongkan daftar di aplikasi. File di komputer tidak dihapus."></button>
 </div>
 
@@ -33,10 +34,11 @@
       <th data-key="tracks" class="c w2" data-label="Lagu" data-tip="Jumlah lagu di album."></th>
       <th data-key="format" class="c w3" data-label="Format" data-tip="Format file asli. 24/96 berarti 24-bit 96 kHz (hi-res)."></th>
       <th data-key="size" class="r w3" data-label="Ukuran" data-tip="Ukuran file asli, bukan hasil konversi."></th>
+      <th class="w3" data-t="Status" data-tip="Sudah ada di folder hasil atau belum."></th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
-  <div id="empty"><div><span data-t="Seret folder lagu ke sini,"></span><br><span data-t="atau klik + Tambah folder."></span></div></div>
+  <div id="empty"><div class="note">♫</div><b data-t="Seret folder lagu ke sini,"></b><span data-t="FLAC jadi ALAC, AAC, atau MP3, siap untuk iPod"></span><button id="chooseFirst" data-t="Pilih folder"></button></div>
 </main>
 <div id="summary" data-tip="Ukuran hasil hanya perkiraan."></div>
 
@@ -58,7 +60,17 @@
       <option value="touch">iPod touch 1st–7th gen</option>
       <option value="custom" data-t="Atur sendiri"></option>
     </select>
-    <span id="formatNote" class="hint" data-tip="Ubah di Pengaturan, tab Konversi."></span>
+    <span data-t="Kapasitas"></span>
+    <select id="capacity" data-tip="Kapasitas penyimpanan iPod yang akan diisi. Hanya untuk meteran, tidak mengubah hasil konversi."></select>
+  </div>
+  <span></span>
+  <div id="specs" class="specs"></div>
+  <span id="meterSpace"></span>
+  <div id="meter">
+    <div class="track"><i id="meterDone"></i><i id="meterPick"></i></div>
+    <div id="meterText"></div>
+    <div class="key"><span><i class="k1"></i><span data-t="Sudah dikonversi"></span></span><span><i class="k2"></i><span data-t="Akan ditambah"></span></span></div>
+    <small id="meterHint"></small>
   </div>
 </section>
 
@@ -81,6 +93,11 @@
       <option value="dark" data-t="Gelap"></option>
       <option value="u2" data-t="Hitam Merah"></option>
       <option value="lcd" data-t="LCD Klasik"></option>
+      <optgroup label="iPod">
+        <option value="ip-silver">Silver</option><option value="ip-space">Space Gray</option><option value="ip-blue">Blue</option>
+        <option value="ip-green">Green</option><option value="ip-pink">Pink</option><option value="ip-orange">Orange</option>
+        <option value="ip-yellow">Yellow</option><option value="ip-purple">Purple</option><option value="ip-red">Red</option>
+      </optgroup>
     </select></div>
     <span></span>
     <label data-tip="Folder hasil dibuka di File Explorer setelah konversi selesai."><input type="checkbox" class="toggle" id="openAfter"> <span data-t="Buka folder hasil setelah selesai"></span></label>
@@ -94,6 +111,7 @@
         <button id="ffInstall" hidden data-t="Unduh dan pasang" data-tip="Unduh sekitar 35 MB, diperiksa dan diuji dulu sebelum dipakai."></button>
         <button id="ffRevert" hidden data-t="Kembali ke bawaan" data-tip="Pakai lagi FFmpeg yang ikut saat aplikasi dipasang."></button>
       </div>
+      <div id="ffNote" class="hint" hidden data-t="FFmpeg dipasang dan diperbarui lewat sistem Anda."></div>
       <div id="ffStatus" class="hint"></div>
     </div>
     <span data-t="Cache"></span>
@@ -127,6 +145,8 @@
   <section data-page="about">
     <h2>iPodConvert</h2>
     <p><span id="version"></span> · <a data-link="web">ftrsm.github.io</a></p>
+    <p><button type="button" id="appCheck" data-t="Cek versi baru"></button> <span id="appStatus" class="hint"></span></p>
+    <p><label><input type="checkbox" class="toggle" id="autoUpdate"> <span data-t="Cek update saat aplikasi dibuka"></span></label></p>
     <p data-t="Dibuat berkat karya orang lain:"></p>
     <table class="credits">
       <tr><td><a data-link="zenpod">ZenPod</a> · ishiichan-dayo</td><td data-t="Inspirasi alur kerja dan setelan AAC untuk iPod"></td><td>GPL-3.0</td></tr>
@@ -188,6 +208,11 @@
 
 <div id="menu" hidden></div>
 <dialog id="dialog"><pre id="message"></pre><form method="dialog"><button class="primary">OK</button></form></dialog>
+<dialog id="update" class="panel">
+  <h3 id="updateTitle"></h3>
+  <pre id="updateNotes"></pre>
+  <div class="row end"><button id="updateLater" data-t="Nanti"></button><button id="updateNow" class="primary" data-t="Update dan mulai ulang"></button></div>
+</dialog>
 <div id="tip" hidden></div>
 <script src="app.js"></script>
 </body>

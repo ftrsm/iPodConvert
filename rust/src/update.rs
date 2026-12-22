@@ -124,6 +124,82 @@ fn download(to: &Path, stop: &AtomicBool, progress: &mut dyn FnMut(&str, usize, 
     Ok(())
 }
 
+const LATEST: &str = "https://api.github.com/repos/ftrsm/iPodConvert/releases/latest";
+
+#[derive(Serialize)]
+pub struct AppCheck {
+    pub current: String,
+    pub latest: String,
+    pub newer: bool,
+    pub notes: String,
+}
+
+/// Rilis terbaru di GitHub (draf dan pre-release tidak ikut).
+fn latest_release() -> Result<serde_json::Value, String> {
+    let body = agent()
+        .get(LATEST)
+        .call()
+        .map_err(|_| "Tidak bisa menghubungi GitHub.".to_string())?
+        .into_string()
+        .map_err(|e| e.to_string())?;
+    serde_json::from_str(&body).map_err(|e| e.to_string())
+}
+
+pub fn check_app() -> Result<AppCheck, String> {
+    let release = latest_release()?;
+    let current = env!("CARGO_PKG_VERSION").to_string();
+    let latest = release["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
+    let newer = numbers(&latest) > numbers(&current);
+    let notes = release["body"].as_str().unwrap_or("").chars().take(1500).collect();
+    Ok(AppCheck { current, latest, newer, notes })
+}
+
+/// Unduh installer rilis terbaru, cocokkan sidik jarinya dengan yang dicatat GitHub, lalu jalankan.
+pub fn install_app(stop: &AtomicBool, progress: &mut dyn FnMut(&str, usize, usize)) -> Result<(), String> {
+    let release = latest_release()?;
+    let asset = release["assets"]
+        .as_array()
+        .and_then(|list| list.iter().find(|a| {
+            a["name"].as_str().is_some_and(|n| n.starts_with("iPodConvert-Setup-") && n.ends_with(".exe"))
+        }))
+        .ok_or("Installer tidak ada di rilis terbaru.")?;
+    let name = asset["name"].as_str().unwrap_or_default();
+    let url = asset["browser_download_url"].as_str().unwrap_or_default();
+    if name.contains(['/', '\\']) || !url.starts_with("https://github.com/ftrsm/iPodConvert/") {
+        return Err("Alamat unduhan tidak dikenali.".into());
+    }
+    let want = asset["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).ok_or("Sidik jari file unduhan tidak cocok.")?;
+    let target = std::env::temp_dir().join(name);
+    let response = agent().get(url).call().map_err(|_| "Unduhan gagal.".to_string())?;
+    let total: usize = response.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
+    let mut reader = response.into_reader();
+    let mut file = fs::File::create(&target).map_err(|e| e.to_string())?;
+    let mut hash = Sha256::new();
+    let mut buffer = vec![0u8; 1 << 16];
+    let mut done = 0usize;
+    loop {
+        if stop.load(Ordering::SeqCst) {
+            return Err("Dibatalkan.".into());
+        }
+        let n = reader.read(&mut buffer).map_err(|_| "Unduhan gagal.".to_string())?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buffer[..n]);
+        file.write_all(&buffer[..n]).map_err(|e| e.to_string())?;
+        done += n;
+        progress("Mengunduh", done >> 20, total >> 20);
+    }
+    drop(file);
+    let got: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    if !got.eq_ignore_ascii_case(want) {
+        let _ = fs::remove_file(&target);
+        return Err("Sidik jari file unduhan tidak cocok.".into());
+    }
+    std::process::Command::new(&target).spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 fn find(dir: &Path, name: &str) -> Option<PathBuf> {
     for entry in fs::read_dir(dir).ok()?.flatten() {
         let path = entry.path();

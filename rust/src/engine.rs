@@ -22,22 +22,44 @@ pub const AAC_ARGS: [&str; 10] = ["-c:a", "aac", "-profile:a", "aac_low", "-aac_
 
 /// Folder milik pengguna: FFmpeg hasil pembaruan disimpan di sini.
 pub fn data_dir() -> PathBuf {
-    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("iPodConvert")
+    let var = |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_default());
+    let base = if cfg!(windows) {
+        var("LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        var("HOME").join("Library/Application Support")
+    } else {
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| var("HOME").join(".local/share"))
+    };
+    base.join("iPodConvert")
 }
 
-/// Urutan: hasil pembaruan, bawaan installer, lalu PATH.
+/// Urutan: hasil pembaruan, bawaan installer, lalu FFmpeg milik sistem.
 pub fn tool(name: &str) -> PathBuf {
+    let file = |n: &str| format!("{n}{}", std::env::consts::EXE_SUFFIX);
     let updated = data_dir().join("ffmpeg");
-    if updated.join("ffmpeg.exe").is_file() && updated.join("ffprobe.exe").is_file() {
-        return updated.join(format!("{name}.exe"));
+    if updated.join(file("ffmpeg")).is_file() && updated.join(file("ffprobe")).is_file() {
+        return updated.join(file(name));
     }
-    let bundled = std::env::current_exe()
-        .ok()
-        .and_then(|e| e.parent().map(|d| d.join("ffmpeg").join(format!("{name}.exe"))));
-    match bundled {
-        Some(p) if p.is_file() => p,
-        _ => PathBuf::from(name),
+    let bundled = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("ffmpeg").join(file(name))));
+    if let Some(path) = bundled.filter(|p| p.is_file()) {
+        return path;
     }
+    #[cfg(target_os = "macos")]
+    if let Some(path) = std::env::current_exe().ok()
+        .and_then(|e| e.parent()?.parent().map(|d| d.join("Resources/ffmpeg").join(name)))
+        .filter(|p| p.is_file())
+    {
+        return path;
+    }
+    // aplikasi macOS yang dibuka dari Finder tidak mendapat PATH Homebrew
+    #[cfg(not(windows))]
+    for dir in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"] {
+        let path = Path::new(dir).join(name);
+        if path.is_file() {
+            return path;
+        }
+    }
+    PathBuf::from(name)
 }
 
 fn run<I, S>(name: &str, args: I) -> Res<String>
@@ -689,6 +711,44 @@ pub struct Count {
     pub errors: Vec<String>,
 }
 
+/// folder hasil -> (file sumber -> file hasil)
+type Record = HashMap<String, HashMap<String, String>>;
+
+fn record_file() -> PathBuf {
+    data_dir().join("converted.json")
+}
+
+fn record_key(output: &str) -> String {
+    absolute(output).to_string_lossy().trim_end_matches(['\\', '/']).to_lowercase()
+}
+
+fn load_record() -> Record {
+    fs::read(record_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn save_record(record: &Record) {
+    let file = record_file();
+    let part = file.with_extension("part");
+    let _ = fs::create_dir_all(data_dir());
+    if serde_json::to_vec(record).ok().and_then(|b| fs::write(&part, b).ok()).is_some() {
+        let _ = fs::rename(&part, &file);
+    }
+}
+
+/// File sumber yang hasilnya masih ada di folder hasil, beserta ukuran hasilnya.
+pub fn converted(output: &str) -> HashMap<String, u64> {
+    if output.trim().is_empty() {
+        return HashMap::new();
+    }
+    let mut record = load_record();
+    record
+        .remove(&record_key(output))
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(src, dst)| fs::metadata(dst).ok().map(|m| (src, m.len())))
+        .collect()
+}
+
 /// progress(tahap, nomor, total)
 pub fn convert_all(sources: &[String], output: &str, o: &Options, stop: &AtomicBool,
                    progress: &mut dyn FnMut(&str, usize, usize)) -> Res<Count> {
@@ -700,8 +760,20 @@ pub fn convert_all(sources: &[String], output: &str, o: &Options, stop: &AtomicB
     }
     let mut count = Count::default();
     let total = jobs.len();
+    // catatan lagu yang sudah jadi, untuk kolom Status dan meteran kapasitas
+    let key = record_key(output);
+    let mut record = load_record();
+    let mut saved = std::time::Instant::now();
     let threads = if o.threads == 0 { cores() } else { o.threads };
     parallel(&jobs, threads, |j| do_job(j, o, stop), |done, i, r| {
+        if matches!(r, Ok("selesai" | "dilewati")) && jobs[i].action != Action::Image {
+            let text = |p: &Path| p.to_string_lossy().into_owned();
+            record.entry(key.clone()).or_default().insert(text(&jobs[i].src), text(&jobs[i].dst));
+            if saved.elapsed().as_secs() >= 1 {
+                save_record(&record);
+                saved = std::time::Instant::now();
+            }
+        }
         match r {
             Ok("selesai") => count.selesai += 1,
             Ok("dilewati") => count.dilewati += 1,
@@ -714,6 +786,7 @@ pub fn convert_all(sources: &[String], output: &str, o: &Options, stop: &AtomicB
         }
         progress("Mengonversi", done, total);
     });
+    save_record(&record);
     Ok(count)
 }
 

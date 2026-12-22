@@ -1,0 +1,20 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb"
+    ],
+    "category": "Music",
+    "shortDescription": "Convert FLAC to iPod-ready ALAC, AAC or MP3",
+    "resources": {
+      "../build/licenses/": "licenses/"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "ffmpeg"
+        ]
+      }
+    }
+  }
+}

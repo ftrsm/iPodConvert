@@ -162,8 +162,21 @@ fn revert_ffmpeg(job: State<'_, Arc<Job>>) -> Result<(), String> {
     update::revert()
 }
 
+/// Buka folder atau tautan dengan aplikasi bawaan sistem.
 fn explorer(target: impl AsRef<std::ffi::OsStr>) {
-    let _ = std::process::Command::new("explorer").arg(target).spawn();
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    let _ = std::process::Command::new(opener).arg(target).spawn();
+}
+
+#[tauri::command]
+fn platform() -> &'static str {
+    std::env::consts::OS
 }
 
 #[tauri::command]
@@ -177,6 +190,7 @@ fn open_folder(path: String) {
 #[tauri::command]
 fn open_link(id: String) {
     let url = match id.as_str() {
+        "releases" => "https://github.com/ftrsm/iPodConvert/releases/latest",
         "web" => "https://ftrsm.github.io",
         "zenpod" => "https://github.com/ishiichan-dayo/ZenPod",
         "ffmpeg" => "https://ffmpeg.org/download.html",
@@ -187,8 +201,13 @@ fn open_link(id: String) {
 }
 
 #[tauri::command]
-fn open_licenses() {
-    let dir = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("licenses")));
+fn open_licenses(app: AppHandle) {
+    let base = if cfg!(windows) {
+        std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf))
+    } else {
+        app.path().resource_dir().ok()
+    };
+    let dir = base.map(|d| d.join("licenses"));
     if let Some(dir) = dir.filter(|d| d.is_dir()) {
         explorer(dir);
     }
@@ -256,6 +275,23 @@ fn reveal(path: String) {
 }
 
 #[tauri::command]
+async fn converted(output: String) -> Result<std::collections::HashMap<String, u64>, String> {
+    blocking(move || Ok(engine::converted(&output))).await
+}
+
+#[tauri::command]
+async fn check_app() -> Result<update::AppCheck, String> {
+    blocking(update::check_app).await
+}
+
+#[tauri::command]
+async fn install_app(app: AppHandle, job: State<'_, Arc<Job>>) -> Result<(), String> {
+    background(app.clone(), job.inner().clone(), |stop, progress| update::install_app(stop, progress)).await?;
+    app.exit(0);
+    Ok(())
+}
+
+#[tauri::command]
 fn app_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
@@ -296,9 +332,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load_settings, english, save_settings, pick_folder, only_dirs, stop, scan, convert,
             ffmpeg_info, check_update, install_update, revert_ffmpeg, open_folder, open_link,
-            open_licenses, clear_cache, app_version,
+            open_licenses, clear_cache, app_version, platform,
             song_details, save_tags, rename_item, reveal,
-            preview, pick_image, indonesian
+            preview, pick_image, indonesian, converted, check_app, install_app
         ])
         .on_window_event(|window, event| {
             // tunggu lagu yang sedang dikerjakan selesai supaya tidak ada file setengah jadi

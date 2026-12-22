@@ -22,12 +22,22 @@ const PROFILES = {
 };
 const DEFAULTS = { art: "400", layout: "Artis / Tahun - Album (dari tag)", threads: "0", tidy: true };
 
+// Kapasitas standar tiap iPod; selebihnya hanya mungkin dengan flash mod (GB).
+const STOCK = { ipod12: [5, 10, 20], ipod34: [10, 15, 20, 30, 40, 60], ipod5: [30, 60, 80], classic: [80, 120, 160] };
+const FLASH = [32, 64, 128, 256, 512, 1000, 2000];
+const FIXED = { nano: [1, 2, 4, 8, 16], shuffle: [0.5, 1, 2, 4], touch: [8, 16, 32, 64, 128, 256], custom: [8, 30, 80, 160, 512, 1000, 2000] };
+
+// done: file sumber yang hasilnya sudah ada di folder hasil -> ukuran hasil
+let done_ = {}, capacity = "0";
+const arts = new Map();
+
 let lang = "en", updating = false;
 // checked: file lagu yang dicentang. expanded: satu file dari tiap album yang dibuka.
 let sources = [], albums = [], checked = new Set(), expanded = new Set(), loaded = false;
 let sortBy = "artist", reverse = false, busy = false, began = 0, phaseBegan = 0, phase = "", done = 0, total = 0, stopping = false;
 
 let english = {}, indonesian = {};
+let os = "windows", SEP = "\\"; // diisi saat mulai: "windows", "linux", atau "macos"
 // Kunci teks adalah pengenal; kamusnya assets/en.json dan assets/id.json.
 const t = (text, values = {}) => ((lang === "en" ? english : indonesian)[text] ?? text)
   .replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
@@ -36,6 +46,7 @@ function applyLanguage() {
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
   document.querySelectorAll("[data-tp]").forEach((e) => { e.placeholder = t(e.dataset.tp); });
+  fillCapacity();
   formatNote();
   renderSources();
   render();
@@ -54,7 +65,7 @@ function settings() {
     schema: 3, sources, output: $("output").value.trim(), profile: $("profile").value, fmt: fmt(),
     quality: $("quality").value, art: $("art").value, layout: $("layout").value, threads: $("threads").value,
     tidy: $("tidy").checked, theme: $("theme").value, lang,
-    openAfter: $("openAfter").checked, sound: $("sound").checked,
+    openAfter: $("openAfter").checked, sound: $("sound").checked, capacity, autoUpdate: $("autoUpdate").checked,
   };
 }
 const save = () => invoke("save_settings", { settings: settings() });
@@ -70,8 +81,6 @@ function formatNote() {
   const profile = PROFILES[$("profile").value];
   const quality = $("quality").value;
   $("unit").hidden = fmt() === "ALAC";
-  $("formatNote").textContent = fmt() === "ALAC" ? "ALAC lossless" : `${fmt()} ${quality} kbps`;
-  if (profile.note) $("formatNote").textContent += ` · ${t(profile.note)}`;
   document.querySelectorAll('input[name="fmt"]').forEach((r) => { r.disabled = !profile.allow.includes(r.value); });
   $("formatWarning").textContent = fmt() === "ALAC" && profile.warn ? t(profile.warn) : "";
   $("profile").dataset.tip = profile.tip;
@@ -101,6 +110,7 @@ function format(a) {
 
 // Perkiraan ukuran hasil untuk satu lagu.
 function estimate(a, i) {
+  if (a.files[i] in done_) return done_[a.files[i]];
   if (extension(a.files[i]) !== "FLAC") return a.sizes[i];
   if (fmt() !== "ALAC") return a.durations[i] * (Number($("quality").value) || 0) * 125;
   return a.bits > 16 || a.rate > 48000 ? a.durations[i] * 900 * 125 : a.sizes[i] * 1.03;
@@ -168,7 +178,7 @@ function songRow(a, i) {
   const name = cell(stem(file), "name");
   name.colSpan = 3;
   tr.append(boxCell(checked.has(file)), name, cell(clock(a.durations[i]), "c"), cell(extension(file), "c"),
-    cell(megabytes(a.sizes[i]), "r"));
+    cell(megabytes(a.sizes[i]), "r"), statusCell(file in done_ ? 1 : 0, 1));
   tr.onclick = () => toggle([file]);
   tr.oncontextmenu = (e) => openMenu(e, songTarget(file));
   return tr;
@@ -193,8 +203,10 @@ function render() {
       render();
     };
     artist.prepend(arrow);
+    arrow.after(artOf(a));
     tr.append(boxCell(state === 0, state === 1), artist, cell(a.year, "c"), cell(a.album),
-      cell(a.files.length, "c"), cell(format(a), "c"), cell(megabytes(a.size), "r"));
+      cell(a.files.length, "c"), cell(format(a), "c"), cell(megabytes(a.size), "r"),
+      statusCell(a.files.filter((f) => f in done_).length, a.files.length));
     tr.onclick = () => toggle(a.files);
     tr.oncontextmenu = (e) => openMenu(e, albumTarget(a));
     const songs = !open ? [] : a.files
@@ -215,7 +227,151 @@ function render() {
   summary();
 }
 
+function statusCell(n, total) {
+  const td = document.createElement("td"), span = document.createElement("span"), dot = document.createElement("span");
+  td.className = "status";
+  span.className = n === total ? "done" : n ? "part" : "new";
+  dot.className = "dot";
+  span.append(dot, n === total ? t("Sudah") : n ? t("{n} dari {total}", { n, total }) : t("Baru"));
+  td.append(span);
+  return td;
+}
+
+// Sampul kecil; inisial artis dipakai sampai gambarnya terbaca.
+function artOf(a) {
+  const key = a.files[0];
+  if (!arts.has(key)) {
+    arts.set(key, null);
+    artQueue = artQueue.then(() => loadArt(key));
+  }
+  const src = arts.get(key);
+  const el = document.createElement(src ? "img" : "span");
+  el.className = "art";
+  if (src) el.src = src;
+  else {
+    el.textContent = [...a.artist][0] ?? "";
+    el.style.background = `hsl(${[...a.artist].reduce((h, c) => h + c.charCodeAt(0), 0) * 7 % 360} 45% 50%)`;
+  }
+  return el;
+}
+
+let artQueue = Promise.resolve(), artTimer;
+async function loadArt(key) {
+  try {
+    const data = await invoke("preview", { path: key });
+    if (!data) return;
+    const image = new Image();
+    image.src = data;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 40;
+    canvas.getContext("2d").drawImage(image, 0, 0, 40, 40);
+    arts.set(key, canvas.toDataURL("image/jpeg", 0.8));
+    artTimer ??= setTimeout(() => { artTimer = null; render(); }, 250);
+  } catch { /* tanpa sampul */ }
+}
+
+async function refreshDone() {
+  try {
+    done_ = await invoke("converted", { output: $("output").value.trim() });
+  } catch {
+    done_ = {};
+  }
+  render();
+}
+
+function fillCapacity() {
+  const profile = $("profile").value, stock = STOCK[profile];
+  const list = stock ? [...new Set([...stock, ...FLASH])].sort((x, y) => x - y) : FIXED[profile] ?? FIXED.custom;
+  const label = (g) => (g < 1 ? `${g * 1000} MB` : g >= 1000 ? `${g / 1000} TB` : `${g} GB`)
+    + (stock && !stock.includes(g) ? " (flash mod)" : "");
+  $("capacity").replaceChildren(new Option(t("Tidak ada"), "0"), ...list.map((g) => new Option(label(g), g)));
+  if (!list.map(String).includes(capacity)) capacity = "0";
+  $("capacity").value = capacity;
+}
+
+function specs() {
+  const format = fmt(), note = PROFILES[$("profile").value].note;
+  const list = [format === "ALAC" ? "ALAC lossless" : `${format} ${$("quality").value} kbps`,
+    format === "ALAC" ? "16-bit" : format === "AAC" ? "AAC-LC" : "ID3v2.3", t("maks 48 kHz"), t("Sampul {px} px", { px: $("art").value })];
+  if (note) list.push(t(note));
+  const title = document.createElement("b"), change = document.createElement("a");
+  title.textContent = t("Hasil");
+  change.textContent = t("Ubah");
+  change.onclick = () => { showTab("convert"); $("settings").showModal(); };
+  $("specs").replaceChildren(title, ...list.map((x) => Object.assign(document.createElement("span"), { textContent: x })), change);
+}
+
+const amount = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
+
+// Meteran tidak membaca iPod: yang dihitung isi folder hasil ditambah yang dicentang.
+function meter() {
+  const size = Number($("capacity").value), show = size > 0 && albums.length > 0;
+  $("meter").hidden = $("meterSpace").hidden = !show;
+  $("summary").hidden = show;
+  if (!show) return;
+  const have = Object.values(done_).reduce((sum, x) => sum + x, 0);
+  let pick = 0, count = 0, chosen = 0;
+  for (const a of albums) {
+    let any = false;
+    a.files.forEach((f, i) => { if (checked.has(f) && !(f in done_)) { pick += estimate(a, i); count++; any = true; } });
+    if (any) chosen++;
+  }
+  const use = size * 1e9 * 0.97, left = use - have - pick;
+  const level = left < 0 ? "over" : have + pick > use * 0.9 ? "warn" : "";
+  const first = Math.min(100, (have / use) * 100);
+  $("meterDone").style.width = `${first}%`;
+  $("meterPick").style.width = `${Math.min(100 - first, (pick / use) * 100)}%`;
+  $("meter").className = level;
+  const fit = level === "over" ? t("✖ Tidak muat. Lebih sekitar {size}", { size: amount(-left) })
+    : level === "warn" ? t("▲ Hampir penuh. Sisa sekitar {size}", { size: amount(left) })
+      : t("✔ Muat. Sisa sekitar {size}", { size: amount(left) });
+  const what = count ? t("{albums} album, {songs} lagu dipilih ({size} {fmt})", { albums: chosen, songs: count, size: amount(pick), fmt: fmt() })
+    : checked.size ? t("yang dicentang sudah dikonversi") : t("centang album yang mau dikonversi");
+  $("meterText").textContent = `${fit} · ${what}`;
+  $("meter").title = t("Sudah dikonversi {have}. Ini tidak membaca isi iPod, hanya folder hasil ditambah yang dicentang.", { have: amount(have) });
+  $("meterHint").textContent = $("profile").value === "classic" && size > 128 && !STOCK.classic.includes(size)
+    ? t("Flash mod di atas 128 GB: aman di 7th gen; 6th dan 6.5 gen perlu ganti firmware juga.") : "";
+}
+
+async function checkApp(quiet) {
+  if (!quiet) $("appStatus").textContent = t("Memeriksa...");
+  try {
+    const c = await invoke("check_app");
+    if (!c.newer) {
+      if (!quiet) $("appStatus").textContent = t("✔ Sudah versi terbaru ({current})", c);
+      return;
+    }
+    $("appStatus").textContent = t("Versi {latest} tersedia", c);
+    if (quiet && (busy || document.querySelector("dialog[open]"))) return;
+    $("updateTitle").textContent = t("Versi {latest} tersedia", c);
+    $("updateNotes").textContent = c.notes;
+    $("update").showModal();
+  } catch (e) {
+    if (!quiet) $("appStatus").textContent = t(String(e));
+  }
+}
+
+async function installApp() {
+  $("update").close();
+  if (busy) return;
+  updating = true;
+  $("appStatus").textContent = t("Mengunduh");
+  say(t("Mengunduh"));
+  summary();
+  try {
+    await invoke("install_app");
+  } catch (e) {
+    $("appStatus").textContent = t(String(e));
+    say(t(String(e)));
+  }
+  updating = false;
+  summary();
+}
+
 function summary() {
+  specs();
+  meter();
   let chosen = 0, size = 0, partly = false;
   for (const a of albums) {
     a.files.forEach((f, i) => { if (checked.has(f)) size += estimate(a, i); });
@@ -272,6 +428,7 @@ function start(first) {
 
 async function load() {
   if (busy) return;
+  arts.clear();
   const keep = checked;
   albums = [];
   checked = new Set();
@@ -296,13 +453,13 @@ async function load() {
   }
   busy = false;
   say(message);
-  render();
+  await refreshDone();
 }
 
 // Folder di dalam folder yang sudah ada tidak dimasukkan dua kali.
 async function addFolders(paths) {
   if (busy) return say(t("Tunggu proses selesai, lalu seret lagi."));
-  const norm = (p) => p.toLowerCase().replace(/\\+$/, "") + "\\";
+  const norm = (p) => p.toLowerCase().replace(/[\\/]+$/, "") + SEP;
   let added = false;
   for (const path of await invoke("only_dirs", { paths })) {
     if (sources.some((s) => norm(path).startsWith(norm(s)))) continue;
@@ -336,6 +493,7 @@ async function go() {
     threads: Number($("threads").value), tidy: $("tidy").checked, only: [...checked],
   };
   start("Menyiapkan");
+  const poll = setInterval(refreshDone, 1500); // kolom Status bergerak selama konversi
   let message;
   try {
     const c = await invoke("convert", { request });
@@ -349,9 +507,10 @@ async function go() {
   } catch (e) {
     message = t(String(e));
   }
+  clearInterval(poll);
   busy = false;
   say(message);
-  summary();
+  await refreshDone();
 }
 
 function beep() {
@@ -412,8 +571,8 @@ async function ffmpegInstall() {
 
 // ---- menu klik kanan: Get Info, Rename, Details, File Explorer ----
 
-const baseName = (p) => p.split("\\").pop();
-const parentOf = (p) => p.slice(0, p.lastIndexOf("\\"));
+const baseName = (p) => p.split(SEP).pop();
+const parentOf = (p) => p.slice(0, p.lastIndexOf(SEP));
 
 // Folder album: induk bersama semua lagunya ("CD 1", "CD 2" naik satu tingkat).
 function albumFolder(a) {
@@ -447,7 +606,7 @@ function openMenu(event, target) {
     item("Get Info...", editable, () => openInfo(target)),
     item("Rename...", !busy && !!(target.song || target.folder), () => openRename(target)),
     item("Details...", true, () => openDetails(target)),
-    item("Tampilkan di File Explorer", true, () => invoke("reveal", { path: target.song ?? target.folder ?? target.files[0] })));
+    item(os === "windows" ? "Tampilkan di File Explorer" : "Tampilkan di pengelola file", true, () => invoke("reveal", { path: target.song ?? target.folder ?? target.files[0] })));
   menu.hidden = false;
   menu.style.left = `${Math.min(event.clientX, innerWidth - menu.offsetWidth - 6)}px`;
   menu.style.top = `${Math.min(event.clientY, innerHeight - menu.offsetHeight - 6)}px`;
@@ -680,7 +839,7 @@ async function saveRename() {
     return;
   }
   $("rename").close();
-  const moved = (f) => (f === from ? to : f.startsWith(from + "\\") ? to + f.slice(from.length) : f);
+  const moved = (f) => (f === from ? to : f.startsWith(from + SEP) ? to + f.slice(from.length) : f);
   sources = sources.map(moved);
   checked = new Set([...checked].map(moved));
   expanded = new Set([...expanded].map(moved));
@@ -752,6 +911,8 @@ function tooltips() {
 async function init() {
   await listen("progress", ({ payload }) => {
     if (updating) {
+      $("appStatus").textContent = `${t(payload.phase)} ${payload.n} / ${payload.total} MB`;
+      say($("appStatus").textContent);
       $("ffStatus").textContent = payload.total
         ? `${t(payload.phase)} ${payload.n} / ${payload.total} MB`
         : `${t(payload.phase)}...`;
@@ -774,6 +935,8 @@ async function init() {
   });
 
   english = await invoke("english");
+  os = await invoke("platform");
+  SEP = os === "windows" ? "\\" : "/";
   indonesian = await invoke("indonesian");
   const saved = await invoke("load_settings");
   const current = saved.schema >= 2; // setelan versi lama: Rapikan dinyalakan
@@ -790,10 +953,13 @@ async function init() {
   $("profile").value = saved.profile
     ?? Object.keys(PROFILES).find((k) => k !== "ipod12" && PROFILES[k].fmt === format && PROFILES[k].quality === quality)
     ?? "custom";
+  capacity = String(saved.capacity ?? "0");
+  $("autoUpdate").checked = saved.autoUpdate ?? true;
   setFormat(format, quality);
   applyTheme();
   sources = await invoke("only_dirs", { paths: saved.sources ?? (saved.source ? [saved.source] : []) });
   applyLanguage();
+  fillCapacity();
   tooltips();
   contextMenu();
   const version = await invoke("app_version");
@@ -809,9 +975,24 @@ async function init() {
     if (folder) {
       $("output").value = folder;
       save();
+      refreshDone();
     }
   };
-  $("output").onchange = save;
+  $("output").onchange = () => { save(); refreshDone(); };
+  $("chooseFirst").onclick = () => $("add").click();
+  $("selectNew").onclick = () => {
+    if (busy) return;
+    checked = new Set(albums.flatMap((a) => a.files).filter((f) => !(f in done_)));
+    render();
+  };
+  $("capacity").onchange = () => { capacity = $("capacity").value; meter(); save(); };
+  $("art").onchange = specs;
+  $("appCheck").onclick = () => checkApp(false);
+  // di Linux dan macOS cukup buka halaman unduhan
+  $("updateNow").onclick = os === "windows" ? installApp : () => { $("update").close(); invoke("open_link", { id: "releases" }); };
+  if (os !== "windows") $("updateNow").dataset.t = "Buka halaman unduhan";
+  $("updateNow").textContent = t($("updateNow").dataset.t);
+  $("updateLater").onclick = () => $("update").close();
   $("search").oninput = render;
   $("allBox").onclick = () => toggle(visible().flatMap((i) => albums[i].files));
   const sortOn = (key) => {
@@ -853,6 +1034,12 @@ async function init() {
   $("settings").onclose = save;
   document.querySelectorAll("[data-link]").forEach((a) => { a.onclick = () => invoke("open_link", { id: a.dataset.link }); });
   $("licenses").onclick = () => invoke("open_licenses");
+  // Linux/macOS: FFmpeg milik sistem, jadi tidak ada pembaruan dari dalam aplikasi
+  if (os !== "windows") {
+    $("ffCheck").hidden = true;
+    $("ffNote").hidden = false;
+    $("openAfter").parentElement.dataset.tip = "Folder hasil dibuka setelah konversi selesai.";
+  }
   $("ffCheck").onclick = ffmpegCheck;
   $("ffInstall").onclick = ffmpegInstall;
   $("ffRevert").onclick = async () => {
@@ -869,7 +1056,7 @@ async function init() {
     $("settings").close();
     load();
   };
-  $("profile").onchange = () => { useProfile(); save(); };
+  $("profile").onchange = () => { useProfile(); fillCapacity(); meter(); save(); };
   // ganti format atau kualitas di luar bawaan profil tetap diizinkan
   document.querySelectorAll('input[name="fmt"]').forEach((r) => { r.onchange = () => setFormat(r.value); });
   $("quality").onchange = formatNote;
@@ -882,6 +1069,7 @@ async function init() {
     $("overwrite").checked = false;
     $("profile").value = "classic";
     useProfile();
+    fillCapacity();
   };
   $("go").onclick = go;
   addEventListener("keydown", (e) => {
@@ -893,6 +1081,7 @@ async function init() {
 
   if (sources.length) load();
   else say(t("Pilih atau seret folder lagu ke sini."));
+  if ($("autoUpdate").checked) checkApp(true);
 }
 
 init();
