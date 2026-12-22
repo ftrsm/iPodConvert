@@ -47,9 +47,9 @@ Download the file for your system from [Releases](../../releases).
 | System | File | FFmpeg |
 |---|---|---|
 | Windows 10 or 11 (64-bit) | `iPodConvert-Setup-*.exe` | included |
-| macOS, Apple Silicon | `*_aarch64.dmg` | included |
-| macOS, Intel | `*_x64.dmg` | included |
-| Ubuntu 22.04+, Debian-based | `*_amd64.deb` | installed automatically |
+| macOS, Apple Silicon | `iPodConvert_*_aarch64.dmg` | included |
+| macOS, Intel | `iPodConvert_*_x64.dmg` | included |
+| Ubuntu 22.04+, Debian-based | `iPodConvert_*_amd64.deb` | installed automatically |
 
 - **Windows** needs Microsoft Edge [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), already
   present on Windows 11 and up-to-date Windows 10. Uninstall from Windows Settings, *Apps*.

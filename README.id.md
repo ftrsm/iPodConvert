@@ -49,9 +49,9 @@ Unduh file sesuai sistem Anda dari [Releases](../../releases).
 | Sistem | File | FFmpeg |
 |---|---|---|
 | Windows 10 atau 11 (64-bit) | `iPodConvert-Setup-*.exe` | disertakan |
-| macOS, Apple Silicon | `*_aarch64.dmg` | disertakan |
-| macOS, Intel | `*_x64.dmg` | disertakan |
-| Ubuntu 22.04+, turunan Debian | `*_amd64.deb` | dipasang otomatis |
+| macOS, Apple Silicon | `iPodConvert_*_aarch64.dmg` | disertakan |
+| macOS, Intel | `iPodConvert_*_x64.dmg` | disertakan |
+| Ubuntu 22.04+, turunan Debian | `iPodConvert_*_amd64.deb` | dipasang otomatis |
 
 - **Windows** memerlukan Microsoft Edge [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), yang
   sudah ada di Windows 11 dan Windows 10 yang rutin diperbarui. Installer belum ditandatangani, jadi SmartScreen
