@@ -51,17 +51,16 @@ Unduh file sesuai sistem Anda dari [Releases](../../releases).
 | Sistem | File | FFmpeg |
 |---|---|---|
 | Windows 10 atau 11 (64-bit) | `iPodConvert-Setup-*.exe` | disertakan |
-| macOS, Apple Silicon | `iPodConvert_*_aarch64.dmg` | disertakan |
-| macOS, Intel | `iPodConvert_*_x64.dmg` | disertakan |
-| Ubuntu 22.04+, turunan Debian | `iPodConvert_*_amd64.deb` | dipasang otomatis |
+| macOS 11 Big Sur atau lebih baru, Apple Silicon | `iPodConvert_*_aarch64.dmg` | disertakan |
+| macOS 11 Big Sur atau lebih baru, Intel | `iPodConvert_*_x64.dmg` | disertakan |
+| Ubuntu 22.04, Debian 12, Linux Mint 21 atau lebih baru (64-bit) | `iPodConvert_*_amd64.deb` | dipasang otomatis |
 
 - **Windows** memerlukan Microsoft Edge [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), yang
   sudah ada di Windows 11 dan Windows 10 yang rutin diperbarui. Installer belum ditandatangani, jadi SmartScreen
   dapat memperingatkan: klik *More info*, lalu *Run anyway*. Hapus aplikasi lewat Pengaturan Windows, *Aplikasi*.
 - **macOS** belum ditandatangani Apple. Setelah diblokir saat pertama dibuka, buka *System Settings > Privacy &
   Security*, lalu pilih *Open Anyway*.
-- **macOS dan Linux** masih percobaan: lolos uji konversi otomatis, tetapi belum dicoba di komputer asli. Disarankan
-  macOS 11 atau lebih baru.
+- **macOS dan Linux** masih percobaan: lolos uji konversi otomatis, tetapi belum dicoba di komputer asli.
 
 Kolom *Status* dan meteran hanya mencatat lagu yang dikonversi sejak versi 0.10.0. Untuk hasil lama, konversi sekali
 lagi: file yang sudah ada akan dilewati.

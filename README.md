@@ -49,16 +49,16 @@ Download the file for your system from [Releases](../../releases).
 | System | File | FFmpeg |
 |---|---|---|
 | Windows 10 or 11 (64-bit) | `iPodConvert-Setup-*.exe` | included |
-| macOS, Apple Silicon | `iPodConvert_*_aarch64.dmg` | included |
-| macOS, Intel | `iPodConvert_*_x64.dmg` | included |
-| Ubuntu 22.04+, Debian-based | `iPodConvert_*_amd64.deb` | installed automatically |
+| macOS 11 Big Sur or later, Apple Silicon | `iPodConvert_*_aarch64.dmg` | included |
+| macOS 11 Big Sur or later, Intel | `iPodConvert_*_x64.dmg` | included |
+| Ubuntu 22.04, Debian 12, Linux Mint 21 or later (64-bit) | `iPodConvert_*_amd64.deb` | installed automatically |
 
 - **Windows** needs Microsoft Edge [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), already
   present on Windows 11 and up-to-date Windows 10. Uninstall from Windows Settings, *Apps*.
 - **macOS** builds are not signed by Apple. After the first blocked launch, open *System Settings > Privacy &
   Security* and choose *Open Anyway*.
 - **macOS and Linux** builds are experimental: they pass an automated conversion test but have not been tried on
-  real machines yet. macOS 11 or later is recommended.
+  real machines yet.
 
 The *Status* column and capacity meter track songs converted with version 0.10.0 or later. To mark older output,
 convert it once more: existing files are skipped.
