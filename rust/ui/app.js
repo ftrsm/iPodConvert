@@ -11,6 +11,7 @@ const QUALITY = {
 
 // Profil iPod: format bawaan, pilihan yang boleh, dan penjelasannya.
 const PROFILES = {
+  "": { allow: ["AAC", "MP3", "ALAC"], tip: "" }, // belum dipilih
   ipod12: { fmt: "AAC", quality: "192", allow: ["AAC", "MP3"], tip: "Tanpa ALAC. AAC butuh firmware 1.3 ke atas, kalau tidak terbaca pakai MP3. Butuh FireWire." },
   ipod34: { fmt: "AAC", quality: "192", allow: ["AAC", "MP3", "ALAC"], warn: "ALAC bisa diputar, tetapi boros baterai di iPod ini.", tip: "AAC 192 irit tempat dan baterai." },
   ipod5: { fmt: "AAC", quality: "256", allow: ["AAC", "MP3", "ALAC"], tip: "AAC 256 seimbang antara kualitas dan tempat." },
@@ -29,6 +30,17 @@ const FIXED = { nano: [1, 2, 4, 8, 16], shuffle: [0.5, 1, 2, 4], touch: [8, 16, 
 
 // done: file sumber yang hasilnya sudah ada di folder hasil -> ukuran hasil
 let done_ = {}, capacity = "0";
+// folder lagu terakhir, hanya untuk titik awal jendela pilih folder
+let lastDir = "";
+// folder hasil bawaan; disimpan kosong selama pengguna belum menggantinya
+let autoOut = "";
+
+async function fillOutput() {
+  const value = $("output").value.trim();
+  if (value && value !== autoOut) return;
+  autoOut = await invoke("default_output", { sources });
+  $("output").value = autoOut;
+}
 const arts = new Map();
 
 let lang = "en", updating = false;
@@ -62,7 +74,7 @@ const clock = (s) => {
 
 function settings() {
   return {
-    schema: 3, sources, output: $("output").value.trim(), profile: $("profile").value, fmt: fmt(),
+    schema: 3, lastDir: sources.at(-1) ?? lastDir, output: $("output").value.trim() === autoOut ? "" : $("output").value.trim(), profile: $("profile").value, fmt: fmt(),
     quality: $("quality").value, art: $("art").value, layout: $("layout").value, threads: $("threads").value,
     tidy: $("tidy").checked, theme: $("theme").value, lang,
     openAfter: $("openAfter").checked, sound: $("sound").checked, capacity, autoUpdate: $("autoUpdate").checked,
@@ -282,6 +294,7 @@ async function refreshDone() {
 
 function fillCapacity() {
   const profile = $("profile").value, stock = STOCK[profile];
+  if (!profile) return $("capacity").replaceChildren(new Option(t("Tidak ada"), "0"));
   const list = stock ? [...new Set([...stock, ...FLASH])].sort((x, y) => x - y) : FIXED[profile] ?? FIXED.custom;
   const label = (g) => (g < 1 ? `${g * 1000} MB` : g >= 1000 ? `${g / 1000} TB` : `${g} GB`)
     + (stock && !stock.includes(g) ? " (flash mod)" : "");
@@ -291,6 +304,7 @@ function fillCapacity() {
 }
 
 function specs() {
+  $("specs").hidden = !$("profile").value;
   const format = fmt(), note = PROFILES[$("profile").value].note;
   const list = [format === "ALAC" ? "ALAC lossless" : `${format} ${$("quality").value} kbps`,
     format === "ALAC" ? "16-bit" : format === "AAC" ? "AAC-LC" : "ID3v2.3", t("maks 48 kHz"), t("Sampul {px} px", { px: $("art").value })];
@@ -380,11 +394,11 @@ function summary() {
     if (state === 1) partly = true;
   }
   const songs = checked.size;
-  $("summary").textContent = !albums.length ? "" : !songs
+  $("summary").textContent = !albums.length ? "" : !$("profile").value ? t("Pilih iPod dulu.") : !songs
     ? t("{n} album. Klik album yang mau dikonversi.", { n: albums.length })
     : t("Dipilih {albums} album, {songs} lagu, hasil ±{size} GB ({fmt})",
       { albums: chosen, songs, size: (size / 1e9).toFixed(1), fmt: fmt() });
-  $("go").disabled = updating;
+  $("go").disabled = updating || (!busy && !$("profile").value);
   $("go").textContent = busy ? "Stop" : !songs ? t("Convert")
     : partly ? t("Convert {n} song(s)", { n: songs }) : t("Convert {n} album", { n: chosen });
 }
@@ -435,6 +449,7 @@ async function load() {
   loaded = false;
   $("search").value = "";
   render();
+  await fillOutput();
   if (!sources.length) return say(t("Pilih atau seret folder lagu ke sini."));
   start("Membaca daftar");
   let message = t("Siap.");
@@ -478,6 +493,7 @@ async function go() {
     say(t("Menghentikan..."));
     return invoke("stop");
   }
+  if (!$("profile").value) return say(t("Pilih iPod dulu."));
   if (!sources.length) return $("add").click();
   if (!loaded) return load();
   if (!checked.size) return say(t("Klik dulu album yang mau dikonversi."));
@@ -950,14 +966,14 @@ async function init() {
   $("openAfter").checked = !!saved.openAfter;
   $("sound").checked = !!saved.sound;
   const format = saved.fmt ?? "ALAC", quality = saved.quality ?? "lossless";
-  $("profile").value = saved.profile
-    ?? Object.keys(PROFILES).find((k) => k !== "ipod12" && PROFILES[k].fmt === format && PROFILES[k].quality === quality)
-    ?? "custom";
+  $("profile").value = ""; // harus dipilih setiap aplikasi dibuka
   capacity = String(saved.capacity ?? "0");
   $("autoUpdate").checked = saved.autoUpdate ?? true;
   setFormat(format, quality);
   applyTheme();
-  sources = await invoke("only_dirs", { paths: saved.sources ?? (saved.source ? [saved.source] : []) });
+  // daftar lagu selalu mulai kosong
+  lastDir = saved.lastDir ?? saved.sources?.at(-1) ?? saved.source ?? "";
+  await fillOutput();
   applyLanguage();
   fillCapacity();
   tooltips();
@@ -967,8 +983,8 @@ async function init() {
 
   $("add").onclick = async () => {
     if (busy) return;
-    const folder = await invoke("pick_folder", { start: sources.at(-1) });
-    if (folder) addFolders([folder]);
+    const folders = await invoke("pick_folders", { start: sources.at(-1) ?? lastDir });
+    if (folders.length) addFolders(folders);
   };
   $("pickOutput").onclick = async () => {
     const folder = await invoke("pick_folder", { start: $("output").value });
@@ -978,7 +994,7 @@ async function init() {
       refreshDone();
     }
   };
-  $("output").onchange = () => { save(); refreshDone(); };
+  $("output").onchange = async () => { await fillOutput(); save(); refreshDone(); };
   $("chooseFirst").onclick = () => $("add").click();
   $("selectNew").onclick = () => {
     if (busy) return;
@@ -1067,8 +1083,8 @@ async function init() {
     $("threads").value = DEFAULTS.threads;
     $("tidy").checked = DEFAULTS.tidy;
     $("overwrite").checked = false;
-    $("profile").value = "classic";
-    useProfile();
+    $("profile").value = "";
+    setFormat("ALAC", "lossless");
     fillCapacity();
   };
   $("go").onclick = go;

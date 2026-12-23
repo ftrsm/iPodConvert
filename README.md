@@ -27,6 +27,8 @@ Convert FLAC music libraries to iPod-ready ALAC, AAC or MP3 on Windows, macOS an
 - Keeps file names and tags, optionally arranged as `Artist / Year - Album`
 - "Tidy up for iPod": featured artists move to the title, generic albums such as *Greatest Hits* get the artist name
 - Convert whole albums or selected songs
+- Add several folders at once; each start begins with an empty list, and you pick your iPod before converting
+- *Save to* is filled in automatically (`Music/iPodConvert`); change it any time
 - View file details; edit tags, artwork and lyrics of FLAC files; rename files and album folders
 - Capacity meter: see whether your selection fits on your iPod (optional)
 - Status column showing what is already converted, plus a *Select new* button

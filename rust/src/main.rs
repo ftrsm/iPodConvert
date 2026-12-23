@@ -57,6 +57,30 @@ async fn pick_folder(start: Option<String>) -> Option<String> {
 }
 
 #[tauri::command]
+async fn pick_folders(start: Option<String>) -> Vec<String> {
+    let mut dialog = rfd::AsyncFileDialog::new();
+    if let Some(s) = start.filter(|s| Path::new(s).is_dir()) {
+        dialog = dialog.set_directory(s);
+    }
+    let folders = dialog.pick_folders().await.unwrap_or_default();
+    folders.iter().map(|f| f.path().to_string_lossy().into_owned()).collect()
+}
+
+// Folder hasil bawaan: Music\iPodConvert. Kalau folder musik yang dimuat mencakupnya (folder hasil harus
+// terpisah), dipakai iPodConvert di folder pengguna.
+#[tauri::command]
+fn default_output(app: AppHandle, sources: Vec<String>) -> String {
+    let low = |p: &Path| std::path::PathBuf::from(p.to_string_lossy().to_lowercase());
+    let clash = |out: &Path| sources.iter().any(|s| {
+        let (s, t) = (low(Path::new(s)), low(out));
+        s.starts_with(&t) || t.starts_with(&s)
+    });
+    let music = app.path().audio_dir().ok().map(|d| d.join("iPodConvert")).filter(|d| !clash(d));
+    let home = || app.path().home_dir().ok().map(|d| d.join("iPodConvert"));
+    music.or_else(home).map(|d| d.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+#[tauri::command]
 fn only_dirs(paths: Vec<String>) -> Vec<String> {
     paths.into_iter().filter(|p| Path::new(p).is_dir()).collect()
 }
@@ -330,7 +354,7 @@ fn main() {
     tauri::Builder::default()
         .manage(Arc::new(Job::default()))
         .invoke_handler(tauri::generate_handler![
-            load_settings, english, save_settings, pick_folder, only_dirs, stop, scan, convert,
+            load_settings, english, save_settings, pick_folder, pick_folders, only_dirs, default_output, stop, scan, convert,
             ffmpeg_info, check_update, install_update, revert_ffmpeg, open_folder, open_link,
             open_licenses, clear_cache, app_version, platform,
             song_details, save_tags, rename_item, reveal,

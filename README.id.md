@@ -28,6 +28,8 @@ Mengubah koleksi musik FLAC menjadi ALAC, AAC, atau MP3 yang siap diputar di iPo
 - **Rapikan tag untuk iPod**: artis tamu dipindahkan ke judul, dan album bernama umum seperti *Greatest Hits*
   diberi nama artis
 - Konversi satu album penuh atau lagu tertentu saja
+- Tambah beberapa folder sekaligus; setiap dibuka daftarnya kosong, dan iPod dipilih dulu sebelum mengonversi
+- *Simpan ke* terisi otomatis (`Music/iPodConvert`), dan bisa diganti kapan saja
 - Melihat detail file; mengubah tag, sampul, dan lirik file FLAC; mengganti nama file dan folder album
 - Meteran kapasitas: melihat apakah pilihan Anda muat di iPod (opsional)
 - Kolom Status untuk lagu yang sudah dikonversi, dan tombol *Pilih yang baru*

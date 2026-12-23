@@ -128,3 +128,7 @@ td.status { font-size: 12px; }
 #meter.over #meterDone, #meter.over #meterPick { background: #d93a34; } #meter.over #meterText { color: #d93a34; }
 #meterHint { display: block; color: var(--muted); margin-top: 2px; }
 #updateNotes { max-height: 220px; overflow: auto; margin: 0; }
+
+/* spek dan tombol Convert sebelum iPod dipilih */
+.specs[hidden] { display: none; }
+#go:disabled { opacity: .4; cursor: default; }
